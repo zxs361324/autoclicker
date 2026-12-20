@@ -1,0 +1,40 @@
+name: Build AutoClicker APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AutoClicker-Android-Project.zip'
+      - '.github/workflows/build-autoclicker.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Android project
+        run: |
+          unzip -o AutoClicker-Android-Project.zip -d .
+          test -f AutoClicker/settings.gradle
+          test -f AutoClicker/app/build.gradle
+          test -f AutoClicker/app/src/main/AndroidManifest.xml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        run: gradle -p AutoClicker assembleDebug --stacktrace
+      - run: test -f AutoClicker/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoClicker-APK
+          path: AutoClicker/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
